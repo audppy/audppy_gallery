@@ -766,5 +766,73 @@
 
     init();
   </script>
+<!-- ====== ชุดต่อท้ายฟีเจอร์เสริม (วางก่อน </body> ได้เลย) ====== -->
+<div id="sandee-addons" class="max-w-6xl w-full mx-auto px-4 pb-8">
+  <div id="plugin-bar" class="flex flex-wrap items-center gap-2 bg-white/90 border border-amber-200/70 rounded-2xl p-3 shadow-sm">
+    <span class="text-xs font-semibold text-neutral-500 px-1">⚡ ตัวช่วยเสริม:</span>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const ADDONS = [];
+    const addAddon = (fn) => ADDONS.push(fn);
+
+    // 1. รีเซ็ตตัวกรองทั้งหมด
+    addAddon((bar) => {
+      const btn = document.createElement('button');
+      btn.textContent = '↺ รีเซ็ตตัวกรอง';
+      btn.className = 'px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-medium transition';
+      btn.onclick = () => {
+        if (typeof selectedPhotographer !== 'undefined') selectedPhotographer = 'ALL';
+        if (typeof onlyFavorites !== 'undefined') onlyFavorites = false;
+        const favBtn = document.getElementById('fav-filter-btn');
+        if (favBtn) favBtn.className = 'px-4 py-2 rounded-xl text-xs font-semibold border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 transition flex items-center gap-1.5';
+        if (typeof renderFilters === 'function') renderFilters();
+        if (typeof applyFilters === 'function') applyFilters();
+        if (typeof showToast === 'function') showToast('รีเซ็ตตัวกรองแล้ว');
+      };
+      bar.appendChild(btn);
+    });
+
+    // 2. สลับลำดับรูป
+    addAddon((bar) => {
+      const btn = document.createElement('button');
+      btn.textContent = '⇅ สลับลำดับรูป';
+      btn.className = 'px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-medium transition';
+      btn.onclick = () => {
+        if (typeof allPhotos !== 'undefined' && Array.isArray(allPhotos) && allPhotos.length > 1) {
+          allPhotos.reverse();
+          if (typeof applyFilters === 'function') applyFilters();
+          if (typeof showToast === 'function') showToast('สลับลำดับรูปเรียบร้อย');
+        }
+      };
+      bar.appendChild(btn);
+    });
+
+    // 3. คัดลอกลิงก์รูปที่กดหัวใจไว้
+    addAddon((bar) => {
+      const btn = document.createElement('button');
+      btn.textContent = '📋 คัดลอกลิงก์รูปที่คัดไว้';
+      btn.className = 'px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 text-xs font-medium transition';
+      btn.onclick = () => {
+        if (typeof allPhotos === 'undefined') return;
+        const favs = allPhotos.filter((p) => p.is_favorite).map((p) => p.image_url);
+        if (favs.length === 0) {
+          return typeof showToast === 'function' ? showToast('ยังไม่ได้กดหัวใจรูปไหนเลยครับ') : null;
+        }
+        navigator.clipboard.writeText(favs.join('\n'));
+        if (typeof showToast === 'function') showToast(`คัดลอกลิงก์รูปที่คัดไว้ ${favs.length} รูปแล้ว`);
+      };
+      bar.appendChild(btn);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const bar = document.getElementById('plugin-bar');
+      if (!bar) return;
+      ADDONS.forEach((fn) => fn(bar));
+    });
+  })();
+</script>
 </body>
 </html>

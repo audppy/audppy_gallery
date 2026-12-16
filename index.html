@@ -834,36 +834,84 @@
     });
   })();
 </script>
-<div id="gdrive-section" class="max-w-6xl w-full mx-auto px-4 pb-8">
-  <div class="bg-white rounded-2xl border border-amber-200/70 p-4 shadow-sm space-y-3">
-    <div class="font-bold text-sm text-neutral-800">☁️ รูปจาก Google Drive</div>
-    <div id="gdrive-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+<div id="gdrive-manual-section" class="max-w-6xl w-full mx-auto px-4 pb-8">
+  <div class="bg-white rounded-2xl border border-amber-200/70 p-4 sm:p-5 shadow-sm space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div class="font-bold text-sm sm:text-base text-neutral-900">☁️ แกลเลอรีจาก Google Drive (ใส่ลิงก์เอง)</div>
+        <div class="text-xs text-neutral-500">รองรับทั้งลิงก์แชร์ไฟล์จาก Drive หรือวางลิงก์/ID ทีละบรรทัด</div>
+      </div>
+    </div>
+
+    <!-- ช่องวางลิงก์/ID เพิ่มเติมได้ทันทีบนหน้าเว็บ -->
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input id="gdrive-link-input" type="text" placeholder="วางลิงก์ Google Drive เช่น https://drive.google.com/file/d/xxxx/view?usp=sharing"
+        class="flex-1 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+      <button onclick="addManualDriveItem()" class="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs sm:text-sm font-medium transition">
+        + เพิ่มลิงก์รูป
+      </button>
+    </div>
+
+    <div id="gdrive-manual-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
   </div>
 </div>
 
 <script>
   (() => {
-    // ใส่ FILE_ID ของรูปใน Google Drive (ที่ตั้งค่า "ทุกคนที่มีลิงก์" แล้ว)
-    const GDRIVE_FILE_IDS = [
-      // 'วาง_FILE_ID_ตรงนี้'
+    // ใส่ลิงก์แชร์จาก Google Drive หรือ FILE_ID ลงในรายการนี้ได้เลย (ตั้งค่าแชร์เป็น "ทุกคนที่มีลิงก์" ด้วย)
+    const MANUAL_DRIVE_SOURCES = [
+      // 'https://drive.google.com/file/d/FILE_ID_1/view?usp=sharing',
+      // 'FILE_ID_2'
     ];
 
-    const grid = document.getElementById('gdrive-grid');
-    if (!grid) return;
-
-    if (GDRIVE_FILE_IDS.length === 0) {
-      grid.innerHTML = '<p class="text-xs text-neutral-400 col-span-full">ยังไม่ได้ใส่ FILE_ID ของรูปจาก Google Drive</p>';
-      return;
+    function extractDriveId(input) {
+      const str = (input || '').trim();
+      if (!str) return '';
+      const matchFile = str.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (matchFile && matchFile[1]) return matchFile[1];
+      const matchId = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (matchId && matchId[1]) return matchId[1];
+      return str;
     }
 
-    grid.innerHTML = GDRIVE_FILE_IDS.map((id) => {
-      const src = `https://lh3.googleusercontent.com/d/${id}`;
-      return `
-        <div class="rounded-xl overflow-hidden aspect-[4/5] bg-neutral-100 border border-neutral-200">
-          <img src="${src}" loading="lazy" class="w-full h-full object-cover" />
-        </div>
-      `;
-    }).join('');
+    function renderDriveGallery() {
+      const grid = document.getElementById('gdrive-manual-grid');
+      if (!grid) return;
+
+      if (MANUAL_DRIVE_SOURCES.length === 0) {
+        grid.innerHTML = '<p class="text-xs text-neutral-400 col-span-full py-4 text-center">ยังไม่มีลิงก์รูปจาก Google Drive ลองวางลิงก์ด้านบนหรือใส่ใน MANUAL_DRIVE_SOURCES ได้เลย</p>';
+        return;
+      }
+
+      grid.innerHTML = MANUAL_DRIVE_SOURCES.map((raw, idx) => {
+        const id = extractDriveId(raw);
+        const imgUrl = `https://lh3.googleusercontent.com/d/${id}`;
+        return `
+          <div class="group relative rounded-2xl overflow-hidden aspect-[4/5] bg-neutral-100 border border-neutral-200 shadow-sm">
+            <img src="${imgUrl}" loading="lazy" alt="Drive photo ${idx + 1}"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2.5 flex items-center justify-between text-white text-xs">
+              <span>Drive #${idx + 1}</span>
+              <a href="${imgUrl}" target="_blank" rel="noopener" class="underline text-amber-200 hover:text-amber-100">เปิดดู</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.addManualDriveItem = function () {
+      const input = document.getElementById('gdrive-link-input');
+      if (!input) return;
+      const value = input.value.trim();
+      if (!value) return;
+      MANUAL_DRIVE_SOURCES.unshift(value);
+      input.value = '';
+      renderDriveGallery();
+      if (typeof showToast === 'function') showToast('เพิ่มลิงก์รูปจาก Google Drive แล้ว');
+    };
+
+    window.addEventListener('DOMContentLoaded', renderDriveGallery);
+    renderDriveGallery();
   })();
 </script>
 </body>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แกลเลอรีส่งมอบภาพถ่าย | แซนเดีย</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>body { font-family: 'Prompt', sans-serif; }</style>
+</head>
+<body class="bg-neutral-50 text-neutral-900 min-h-screen">
+
+  <nav class="bg-white border-b border-neutral-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2 font-semibold text-lg tracking-tight">
+        <span class="w-2.5 h-2.5 rounded-full bg-neutral-900"></span>
+        <span>SANDEE GALLERY</span>
+      </div>
+      <div class="flex gap-2 bg-neutral-100 p-1 rounded-lg text-sm">
+        <button id="tab-client" onclick="switchMode('client')" class="px-3 py-1.5 rounded-md bg-white shadow-sm font-medium transition">มุมมองลูกค้า</button>
+        <button id="tab-team" onclick="switchMode('team')" class="px-3 py-1.5 rounded-md text-neutral-600 hover:text-neutral-900 transition">ทีมช่างภาพ</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <section id="view-client" class="space-y-6">
+      <div class="bg-white p-5 rounded-2xl border border-neutral-200 shadow-sm flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        <div class="w-full sm:w-auto flex-1">
+          <label class="block text-xs text-neutral-500 mb-1">เลือกอัลบั้มงาน</label>
+          <select id="client-album-select" onchange="selectClientAlbum()" class="w-full sm:w-80 border border-neutral-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-neutral-900">
+            <option value="">กำลังโหลดรายชื่ออัลบั้ม...</option>
+          </select>
+        </div>
+        <div id="album-meta" class="text-sm text-neutral-500"></div>
+      </div>
+
+      <div id="pin-gate" class="hidden max-w-md mx-auto bg-white p-8 rounded-2xl border border-neutral-200 shadow-sm text-center space-y-4 my-12">
+        <div class="w-12 h-12 bg-neutral-100 rounded-full flex items-center justify-center mx-auto text-xl">🔒</div>
+        <h2 class="text-lg font-semibold">อัลบั้มนี้มีรหัสผ่าน</h2>
+        <p class="text-sm text-neutral-500">กรุณากรอกรหัส PIN ที่ได้รับจากทีมช่างภาพเพื่อเปิดดูรูปภาพ</p>
+        <input id="pin-input" type="password" placeholder="กรอกรหัส PIN" class="w-full text-center tracking-widest border border-neutral-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+        <button onclick="verifyPin()" class="w-full bg-neutral-900 text-white py-3 rounded-xl text-sm font-medium hover:bg-neutral-800 transition">เปิดดูอัลบั้ม</button>
+        <p id="pin-error" class="text-xs text-red-500 hidden">รหัส PIN ไม่ถูกต้อง ลองใหม่อีกครั้ง</p>
+      </div>
+
+      <div id="gallery-container" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div id="photographer-filters" class="flex flex-wrap gap-2"></div>
+          <button id="fav-filter-btn" onclick="toggleFavFilter()" class="px-4 py-2 rounded-full text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-100 transition flex items-center gap-1.5">
+            <span>❤️ รูปที่คัดไว้ (<span id="fav-count">0</span>)</span>
+          </button>
+        </div>
+        <div id="photo-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
+        <div id="empty-photos" class="hidden text-center py-16 text-neutral-400 text-sm">ยังไม่มีรูปภาพในอัลบั้มนี้</div>
+      </div>
+    </section>
+
+    <section id="view-team" class="hidden space-y-8">
+      <div class="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm space-y-4">
+        <h2 class="text-base font-semibold">1. สร้างอัลบั้มงานใหม่</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="new-album-title" type="text" placeholder="ชื่องาน (เช่น กีฬาสี 2569)" class="border border-neutral-300 rounded-xl px-3.5 py-2.5 text-sm" />
+          <input id="new-album-date" type="text" placeholder="วันที่ถ่าย (เช่น 16 ธ.ค. 69)" class="border border-neutral-300 rounded-xl px-3.5 py-2.5 text-sm" />
+          <input id="new-album-pin" type="text" placeholder="รหัส PIN ลูกค้า (เว้นว่างได้)" class="border border-neutral-300 rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <button id="btn-create-album" onclick="createAlbum()" class="bg-neutral-900 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-neutral-800 transition">+ สร้างอัลบั้ม</button>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-semibold">2. อัปโหลดรูปภาพเข้าอัลบั้ม</h2>
+          <button onclick="copyShareLink()" class="text-xs bg-neutral-100 hover:bg-neutral-200 text-neutral-800 px-3 py-1.5 rounded-lg font-medium transition">🔗 คัดลอกลิงก์ส่งลูกค้า</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-neutral-500 mb-1">เลือกอัลบั้มที่จะอัปโหลด</label>
+            <select id="team-album-select" class="w-full border border-neutral-300 rounded-xl px-3.5 py-2.5 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-neutral-500 mb-1">ชื่อช่างภาพ (เครดิต)</label>
+            <input id="photographer-name" type="text" placeholder="เช่น ตากล้อง A / แซนเดีย" class="w-full border border-neutral-300 rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+        </div>
+        <div class="border-2 border-dashed border-neutral-300 rounded-2xl p-8 text-center space-y-3 hover:border-neutral-900 transition">
+          <input id="file-input" type="file" multiple accept="image/*" class="hidden" onchange="handleFilesSelected(event)" />
+          <p class="text-sm text-neutral-600">เลือกไฟล์รูปภาพ (ระบบจะย่อขนาดที่เหมาะสมให้เว็บโหลดไวและประหยัดพื้นที่อัตโนมัติ)</p>
+          <button onclick="document.getElementById('file-input').click()" class="bg-neutral-900 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-neutral-800 transition">เลือกรูปภาพจากเครื่อง</button>
+          <div id="upload-status" class="text-xs text-neutral-500 pt-2"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="lightbox" class="fixed inset-0 bg-black/95 z-50 hidden flex-col justify-between p-4">
+    <div class="flex items-center justify-between text-white">
+      <span id="lb-caption" class="text-xs text-neutral-300"></span>
+      <div class="flex items-center gap-3">
+        <a id="lb-download" href="#" download target="_blank" class="bg-white/15 hover:bg-white/25 px-3.5 py-1.5 rounded-lg text-xs font-medium transition">⬇ ดาวน์โหลดรูปนี้</a>
+        <button onclick="closeLightbox()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-lg">✕</button>
+      </div>
+    </div>
+    <div class="flex-1 flex items-center justify-center overflow-hidden my-2 relative">
+      <button onclick="navLightbox(-1)" class="absolute left-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center">‹</button>
+      <img id="lb-img" src="" class="max-h-full max-w-full object-contain rounded-lg" />
+      <button onclick="navLightbox(1)" class="absolute right-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center">›</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://uahqitquroxchcukgolc.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_G7tbyFx7TSy1RN-yhmYTzg_ILSlPWwf';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let albums = [];
+    let currentAlbum = null;
+    let allPhotos = [];
+    let filteredPhotos = [];
+    let selectedPhotographer = 'ALL';
+    let onlyFavorites = false;
+    let lightboxIndex = 0;
+
+    async function init() {
+      await fetchAlbums();
+      const params = new URLSearchParams(window.location.search);
+      const albumId = params.get('album');
+      if (albumId) {
+        document.getElementById('client-album-select').value = albumId;
+        selectClientAlbum();
+      }
+    }
+
+    function switchMode(mode) {
+      const isClient = mode === 'client';
+      document.getElementById('view-client').classList.toggle('hidden', !isClient);
+      document.getElementById('view-team').classList.toggle('hidden', isClient);
+      document.getElementById('tab-client').className = isClient ? 'px-3 py-1.5 rounded-md bg-white shadow-sm font-medium transition' : 'px-3 py-1.5 rounded-md text-neutral-600 hover:text-neutral-900 transition';
+      document.getElementById('tab-team').className = !isClient ? 'px-3 py-1.5 rounded-md bg-white shadow-sm font-medium transition' : 'px-3 py-1.5 rounded-md text-neutral-600 hover:text-neutral-900 transition';
+    }
+
+    async function fetchAlbums() {
+      const { data, error } = await db.from('albums').select('*').order('created_at', { ascending: false });
+      if (error) {
+        alert('ดึงรายชื่ออัลบั้มไม่ได้: ' + error.message);
+        return;
+      }
+      albums = data || [];
+      const clientSel = document.getElementById('client-album-select');
+      const teamSel = document.getElementById('team-album-select');
+      if (albums.length === 0) {
+        clientSel.innerHTML = '<option value="">ยังไม่มีอัลบั้ม (ไปสร้างที่แท็บทีมช่างภาพ)</option>';
+        teamSel.innerHTML = '<option value="">กรุณาสร้างอัลบั้มด้านบนก่อน</option>';
+        return;
+      }
+      const options = albums.map(a => `<option value="${a.id}">${a.title} ${a.event_date ? '(' + a.event_date + ')' : ''}</option>`).join('');
+      clientSel.innerHTML = options;
+      teamSel.innerHTML = options;
+      selectClientAlbum();
+    }
+
+    async function createAlbum() {
+      const title = document.getElementById('new-album-title').value.trim();
+      const event_date = document.getElementById('new-album-date').value.trim();
+      const pin_code = document.getElementById('new-album-pin').value.trim();
+      if (!title) return alert('กรุณาใส่ชื่องานครับ');
+
+      const btn = document.getElementById('btn-create-album');
+      btn.textContent = 'กำลังบันทึก...';
+      btn.disabled = true;
+
+      try {
+        const { error } = await db.from('albums').insert([{ title, event_date, pin_code }]);
+        if (error) return alert('สร้างอัลบั้มไม่สำเร็จ: ' + error.message);
+
+        document.getElementById('new-album-title').value = '';
+        document.getElementById('new-album-date').value = '';
+        document.getElementById('new-album-pin').value = '';
+        alert('สร้างอัลบั้มเรียบร้อย!');
+        await fetchAlbums();
+      } finally {
+        btn.textContent = '+ สร้างอัลบั้ม';
+        btn.disabled = false;
+      }
+    }
+
+    function selectClientAlbum() {
+      const id = document.getElementById('client-album-select').value;
+      currentAlbum = albums.find(a => a.id === id);
+      if (!currentAlbum) return;
+      document.getElementById('album-meta').textContent = currentAlbum.event_date ? `วันที่ถ่าย: ${currentAlbum.event_date}` : '';
+      document.getElementById('pin-error').classList.add('hidden');
+      document.getElementById('pin-input').value = '';
+      if (currentAlbum.pin_code) {
+        document.getElementById('pin-gate').classList.remove('hidden');
+        document.getElementById('gallery-container').classList.add('hidden');
+      } else {
+        document.getElementById('pin-gate').classList.add('hidden');
+        loadPhotos(currentAlbum.id);
+      }
+    }
+
+    function verifyPin() {
+      const entered = document.getElementById('pin-input').value.trim();
+      if (entered === currentAlbum.pin_code) {
+        document.getElementById('pin-gate').classList.add('hidden');
+        loadPhotos(currentAlbum.id);
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+      }
+    }
+
+    async function loadPhotos(albumId) {
+      document.getElementById('gallery-container').classList.remove('hidden');
+      const { data, error } = await db.from('photos').select('*').eq('album_id', albumId).order('created_at', { ascending: true });
+      if (error) return alert('โหลดรูปไม่สำเร็จ: ' + error.message);
+      allPhotos = data || [];
+      selectedPhotographer = 'ALL';
+      onlyFavorites = false;
+      renderFilters();
+      applyFilters();
+    }
+
+    function renderFilters() {
+      const names = ['ALL', ...new Set(allPhotos.map(p => p.photographer_name))];
+      document.getElementById('photographer-filters').innerHTML = names.map(name => {
+        const active = selectedPhotographer === name;
+        const label = name === 'ALL' ? `ทั้งหมด (${allPhotos.length})` : `📷 ${name}`;
+        return `<button onclick="filterByPhotographer('${name}')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition ${active ? 'bg-neutral-900 text-white' : 'bg-white border border-neutral-300 text-neutral-700 hover:bg-neutral-100'}">${label}</button>`;
+      }).join('');
+    }
+
+    function filterByPhotographer(name) {
+      selectedPhotographer = name;
+      renderFilters();
+      applyFilters();
+    }
+
+    function toggleFavFilter() {
+      onlyFavorites = !onlyFavorites;
+      const btn = document.getElementById('fav-filter-btn');
+      btn.className = onlyFavorites
+        ? 'px-4 py-2 rounded-full text-xs font-medium bg-red-50 border border-red-300 text-red-600 transition flex items-center gap-1.5'
+        : 'px-4 py-2 rounded-full text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-100 transition flex items-center gap-1.5';
+      applyFilters();
+    }
+
+    function applyFilters() {
+      filteredPhotos = allPhotos.filter(p => {
+        const matchPhotographer = selectedPhotographer === 'ALL' || p.photographer_name === selectedPhotographer;
+        const matchFav = !onlyFavorites || p.is_favorite;
+        return matchPhotographer && matchFav;
+      });
+      document.getElementById('fav-count').textContent = allPhotos.filter(p => p.is_favorite).length;
+      const grid = document.getElementById('photo-grid');
+      const empty = document.getElementById('empty-photos');
+      if (filteredPhotos.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      grid.innerHTML = filteredPhotos.map((p, idx) => `
+        <div class="group relative bg-neutral-200 rounded-xl overflow-hidden aspect-[4/5] shadow-sm">
+          <img src="${p.image_url}" loading="lazy" onclick="openLightbox(${idx})" class="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition duration-300" />
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-3 flex items-center justify-between">
+            <span class="text-[11px] text-white/90 truncate">📷 ${p.photographer_name}</span>
+            <button onclick="toggleFavorite('${p.id}', ${p.is_favorite})" class="w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 flex items-center justify-center text-sm transition">${p.is_favorite ? '❤️' : '🤍'}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function toggleFavorite(photoId, currentStatus) {
+      const newStatus = !currentStatus;
+      const target = allPhotos.find(p => p.id === photoId);
+      if (target) target.is_favorite = newStatus;
+      applyFilters();
+      await db.from('photos').update({ is_favorite: newStatus }).eq('id', photoId);
+    }
+
+    function compressImage(file, maxWidth = 2048, quality = 0.85) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (e) => {
+          const img = new Image();
+          img.src = e.target.result;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+          };
+        };
+      });
+    }
+
+    async function handleFilesSelected(event) {
+      const files = Array.from(event.target.files);
+      const albumId = document.getElementById('team-album-select').value;
+      const photographer = document.getElementById('photographer-name').value.trim() || 'ทีมช่างภาพ';
+      const statusEl = document.getElementById('upload-status');
+      if (!albumId) return alert('กรุณาเลือกอัลบั้มก่อนอัปโหลดครับ');
+      if (files.length === 0) return;
+
+      for (let i = 0; i < files.length; i++) {
+        statusEl.textContent = `กำลังย่อและอัปโหลดรูปที่ ${i + 1} จาก ${files.length}...`;
+        const compressedBlob = await compressImage(files[i]);
+        const fileName = `${albumId}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.jpg`;
+        const { error: uploadErr } = await db.storage.from('photos').upload(fileName, compressedBlob, { contentType: 'image/jpeg' });
+        if (uploadErr) {
+          alert('อัปโหลดพลาด: ' + uploadErr.message);
+          continue;
+        }
+        const { data: pubUrl } = db.storage.from('photos').getPublicUrl(fileName);
+        await db.from('photos').insert([{ album_id: albumId, photographer_name: photographer, image_url: pubUrl.publicUrl }]);
+      }
+      statusEl.textContent = `✅ อัปโหลดเสร็จสิ้นทั้งหมด ${files.length} รูป!`;
+      event.target.value = '';
+      if (currentAlbum && currentAlbum.id === albumId) loadPhotos(albumId);
+    }
+
+    function copyShareLink() {
+      const albumId = document.getElementById('team-album-select').value;
+      if (!albumId) return alert('กรุณาเลือกอัลบั้มก่อนครับ');
+      const url = `${window.location.origin}${window.location.pathname}?album=${albumId}`;
+      navigator.clipboard.writeText(url);
+      alert('คัดลอกลิงก์ส่งลูกค้าเรียบร้อย:\n' + url);
+    }
+
+    function openLightbox(index) {
+      lightboxIndex = index;
+      updateLightbox();
+      document.getElementById('lightbox').classList.remove('hidden');
+      document.getElementById('lightbox').classList.add('flex');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.add('hidden');
+      document.getElementById('lightbox').classList.remove('flex');
+    }
+
+    function navLightbox(step) {
+      lightboxIndex = (lightboxIndex + step + filteredPhotos.length) % filteredPhotos.length;
+      updateLightbox();
+    }
+
+    function updateLightbox() {
+      const photo = filteredPhotos[lightboxIndex];
+      document.getElementById('lb-img').src = photo.image_url;
+      document.getElementById('lb-caption').textContent = `รูปที่ ${lightboxIndex + 1}/${filteredPhotos.length} • 📷 ${photo.photographer_name}`;
+      document.getElementById('lb-download').href = photo.image_url;
+    }
+
+    init();
+  </script>
+</body>
+</html>

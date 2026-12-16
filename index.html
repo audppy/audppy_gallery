@@ -189,32 +189,6 @@
 
         <div id="team-photo-list" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3"></div>
       </div>
-
-      <!-- เชื่อมลิงก์รูปจาก Google Drive เฉพาะโหมดทีมช่างภาพ -->
-      <div class="bg-white rounded-2xl border border-amber-200/80 p-6 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold text-neutral-900">☁️ เชื่อมลิงก์รูปจาก Google Drive (เฉพาะทีมช่างภาพ)</h3>
-            <p class="text-xs text-neutral-500">วางลิงก์แชร์ไฟล์รูปจาก Google Drive (ตั้งค่าเป็น "ทุกคนที่มีลิงก์") ได้ทีละลิงก์หรือหลายบรรทัด</p>
-          </div>
-          <button onclick="clearTeamDriveLinks()" class="text-xs px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-medium transition">
-            ล้างลิงก์ทั้งหมด
-          </button>
-        </div>
-
-        <textarea id="team-drive-textarea" rows="3" placeholder="วางลิงก์รูปจาก Google Drive ที่นี่ (1 ลิงก์ต่อ 1 บรรทัด) เช่น
-https://drive.google.com/file/d/xxxx/view?usp=sharing"
-          class="w-full border border-neutral-300 rounded-xl p-3 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"></textarea>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="saveAndRenderTeamDrive()" class="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs sm:text-sm font-medium transition">
-            + แสดงรูปจากลิงก์ที่วาง
-          </button>
-          <span id="team-drive-count" class="text-xs text-neutral-500"></span>
-        </div>
-
-        <div id="team-drive-preview" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 pt-2"></div>
-      </div>
     </section>
   </main>
 
@@ -347,7 +321,6 @@ https://drive.google.com/file/d/xxxx/view?usp=sharing"
           document.getElementById('team-album-select').value = currentAlbum.id;
         }
         loadTeamPhotos();
-        renderTeamDrive(getSavedDriveLinks());
       }
     }
 
@@ -763,6 +736,36 @@ https://drive.google.com/file/d/xxxx/view?usp=sharing"
       navigator.clipboard.writeText(url);
       showToast('คัดลอกลิงก์ส่งลูกค้าเรียบร้อยแล้ว');
     }
+
+    // ========= LIGHTBOX =========
+    function openLightbox(index) {
+      lightboxIndex = index;
+      updateLightbox();
+      const lb = document.getElementById('lightbox');
+      lb.classList.remove('hidden');
+      lb.classList.add('flex');
+    }
+
+    function closeLightbox() {
+      const lb = document.getElementById('lightbox');
+      lb.classList.add('hidden');
+      lb.classList.remove('flex');
+    }
+
+    function navLightbox(step) {
+      if (filteredPhotos.length === 0) return;
+      lightboxIndex = (lightboxIndex + step + filteredPhotos.length) % filteredPhotos.length;
+      updateLightbox();
+    }
+
+    function updateLightbox() {
+      const photo = filteredPhotos[lightboxIndex];
+      if (!photo) return;
+      document.getElementById('lb-img').src = photo.image_url;
+      document.getElementById('lb-caption').textContent = `รูปที่ ${lightboxIndex + 1}/${filteredPhotos.length} • 📷 ${photo.photographer_name || 'ทีมช่างภาพ'}`;
+    }
+
+    init();
   </script>
 </body>
 </html>

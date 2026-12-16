@@ -834,84 +834,116 @@
     });
   })();
 </script>
-<div id="gdrive-manual-section" class="max-w-6xl w-full mx-auto px-4 pb-8">
-  <div class="bg-white rounded-2xl border border-amber-200/70 p-4 sm:p-5 shadow-sm space-y-4">
+<!-- ====== โฟลเดอร์รูปจาก Google Drive (ต่อท้ายสั้นๆ) ====== -->
+<div id="drive-folder-gallery" class="max-w-6xl w-full mx-auto px-4 pb-10">
+  <div class="bg-white/95 rounded-2xl border border-amber-200/70 p-4 sm:p-5 shadow-sm space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <div class="font-bold text-sm sm:text-base text-neutral-900">☁️ แกลเลอรีจาก Google Drive (ใส่ลิงก์เอง)</div>
-        <div class="text-xs text-neutral-500">รองรับทั้งลิงก์แชร์ไฟล์จาก Drive หรือวางลิงก์/ID ทีละบรรทัด</div>
+        <div class="font-bold text-sm sm:text-base text-neutral-900">📁 รูปภาพจากโฟลเดอร์ Google Drive</div>
+        <div class="text-xs text-neutral-500">แสดงผลจากโฟลเดอร์ที่เชื่อมไว้ (กดที่รูปเพื่อเปิดดูขนาดเต็ม)</div>
       </div>
-    </div>
-
-    <!-- ช่องวางลิงก์/ID เพิ่มเติมได้ทันทีบนหน้าเว็บ -->
-    <div class="flex flex-col sm:flex-row gap-2">
-      <input id="gdrive-link-input" type="text" placeholder="วางลิงก์ Google Drive เช่น https://drive.google.com/file/d/xxxx/view?usp=sharing"
-        class="flex-1 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
-      <button onclick="addManualDriveItem()" class="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs sm:text-sm font-medium transition">
-        + เพิ่มลิงก์รูป
+      <button id="drive-load-more-btn" onclick="loadMoreDriveFolderPhotos()"
+        class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-semibold transition">
+        + โหลดเพิ่มทีละ 15 รูป
       </button>
     </div>
 
-    <div id="gdrive-manual-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
+    <div id="drive-folder-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
   </div>
 </div>
 
 <script>
   (() => {
-    // ใส่ลิงก์แชร์จาก Google Drive หรือ FILE_ID ลงในรายการนี้ได้เลย (ตั้งค่าแชร์เป็น "ทุกคนที่มีลิงก์" ด้วย)
-    const MANUAL_DRIVE_SOURCES = [
-      // 'https://drive.google.com/file/d/FILE_ID_1/view?usp=sharing',
-      // 'FILE_ID_2'
+    const FOLDER_ITEMS = [
+      { title: '_1AD3783.JPG', id: '1VsRyDujCdRNI9YBaxKlObGEay2yE_I3H' },
+      { title: '_1AD3779.JPG', id: '1oVuJvBbLGjOozx4eFLZLrZf5N6WLnDHc' },
+      { title: '_1AD3782.JPG', id: '1xP_p-VQS2a-sbgAGNNpAITWiLzSziJbZ' },
+      { title: '_1AD3781.JPG', id: '14L3Jn2vjGt57BdNusQNLgbDiwlflx2Y1' },
+      { title: '_1AD3780.JPG', id: '1zq8yVTFNYiserCryMp1v85KeHGDFIoaR' },
+      { title: '_1AD3778.JPG', id: '1WX8-9qWs8Y64OKn8V4i44DsKrYSaYqr4' },
+      { title: '_1AD3777.JPG', id: '1OIQ_rJyrKtVEhm25lUA1j8F3CmIk3fmg' },
+      { title: '_1AD3775.JPG', id: '1oOxFGikLHIgTH80f5_G6bhkdqYwRBGJX' },
+      { title: '_1AD3774.JPG', id: '13z64RrF8R_TA3lpwB7iArHqWC-E7zNl2' },
+      { title: '_1AD3772.JPG', id: '1Pf1HRaPO5ZWuOeRmuET4YHTubLCp4nJK' },
+      { title: '_1AD3773.JPG', id: '1FzmPTZX2lmosfkPiL4DNP-IZ6IIex1bc' },
+      { title: '_1AD3771.JPG', id: '1y9A7teX7f4_MS0TxV_36_EVfRjWG_EBa' },
+      { title: '_1AD3769.JPG', id: '1JYjcmYlZiYOfZrGAKTdrdbpk5scij8dm' },
+      { title: '_1AD3770.JPG', id: '1SNvvjXHyEDG4r2dpFDZtOpkogSU_jyDl' },
+      { title: '_1AD3767.JPG', id: '1TvpL58UgWxDO6RneIIeFdf-cf16dgz81' },
+      { title: '_1AD3766.JPG', id: '1X6dnO9ZsabJf2LAGdr7Hd3NmGX3RBQ-O' },
+      { title: '_1AD3761.JPG', id: '1bThJwE2LAFxCqZyX-Vd_VQbElHlUWqMX' },
+      { title: '_1AD3759.JPG', id: '1JFbMDFgHCvohoj3beRGn8KsupYpurc9i' },
+      { title: '_1AD3756.JPG', id: '1d90n3bITOYIatoMJr3fma0pRnvcdU8AS' },
+      { title: '_1AD3754.JPG', id: '1plZm-w5p1gz1mtXRvcYyOi3TajlpgEHA' },
+      { title: '_1AD3749.JPG', id: '12NVrJAlKKpvMW5zP0ZPIGrdTZhmGn0W8' },
+      { title: '_1AD3747.JPG', id: '1ceddC9zW4537kwtBfsZnfLXlh7bIIFr1' },
+      { title: '_1AD3745.JPG', id: '1GVzEdvOP0TkHM3VE9a7K0OJbMqj7UCEe' },
+      { title: '_1AD3742.JPG', id: '1PygSX9Goj5hGG_XbGE5LRy4zl1VxVd48' },
+      { title: '_1AD3740.JPG', id: '15zq6CKHxd0W656eycdr-gNT-EG0qosXu' },
+      { title: '_1AD3737.JPG', id: '1KNtJrxFeBVXvVJsbdu_tjgeXmK4eTVCj' },
+      { title: '_1AD3732.JPG', id: '1U-iQzaNsaJjrXdaBsL8-PO2l20ncSd-C' },
+      { title: '_1AD3726.JPG', id: '148tbnZfr80F4KpTAiBxDYf6fUSeMUJ4S' },
+      { title: '_1AD3722.JPG', id: '1G9vnJsf_EmrbvdM0-OAdSx27zZWmpJiw' },
+      { title: '_1AD3716.JPG', id: '1a9mo6IHy7D5xRLfFj7qy1FMgiXmb5cNM' },
+      { title: '_1AD3712.JPG', id: '1VTuNcWuA-tX1wKgwWngtKLrZHLFK4EEM' },
+      { title: '_1AD3710.JPG', id: '17r8YijytV8lQrYvndqheV9jTtXPmmp-U' },
+      { title: '_1AD3708.JPG', id: '14-V5DQeTAPJfYa_S_KoJVJYogqq9WfrE' },
+      { title: '_1AD3705.JPG', id: '1VzvX0qOtI-13aMNUkgTVwmJ-STIE5rT9' },
+      { title: '_1AD3704.JPG', id: '1WebxgKBmysmMb9DBRe1ahWoooet4vJ5s' },
+      { title: '_1AD3691.JPG', id: '1uF_G321YLIgopOtSoTrR0d--E6J75DC2' },
+      { title: '_1AD3694.JPG', id: '1EBwn_p_om-TNR34ILf1MNSImoUwZdlfM' },
+      { title: '_1AD3702.JPG', id: '1oLOj2mm_AJ3AF1ES7Jn2MBAotmreixKD' },
+      { title: '_1AD3688.JPG', id: '1mL5P_oxTpQ1aqDZeWB43m0esOiWe6qj9' },
+      { title: '_1AD3686.JPG', id: '1t3M8cwwmzzc_78wQWI6OStD-EYKa_B32' },
+      { title: '_1AD3679.JPG', id: '1TlRrg7uTRUWCEcgb411aGkhJsqQqNGlC' },
+      { title: '_1AD3681.JPG', id: '1D9Cg9qZbS5kHVUiotNGjBoHudyKIykYu' },
+      { title: '_1AD3676.JPG', id: '1WN9REJ6LtNBDvCvTYMi1_hUWWIrE5M1h' },
+      { title: '_1AD3665.JPG', id: '1XA7yZs13shd9m97QwHqisVigY9TTfpSN' },
+      { title: '_1AD3675.JPG', id: '1G-auk5DlZzi8bD5tGrsV31_gn_C2dZMH' },
+      { title: '_1AD3668.JPG', id: '1XRhCevX5SU_acC9PKoVzctLQPLntu82l' },
+      { title: '_1AD3674.JPG', id: '11Da5GVPkJ32tx8r6jVP8RhgtSZbx4TjF' },
+      { title: '_1AD3662.JPG', id: '18F1aLeXvnKXLOxY75iIJqoncIPFHxSpL' },
+      { title: '_1AD3654.JPG', id: '1OLUAATMLGxKGqFLXqAImFDMBToyV11Wv' },
+      { title: '_1AD3637.JPG', id: '1r5RGWUY6Omq2kt_fv3bsehCimimzbT9j' }
     ];
 
-    function extractDriveId(input) {
-      const str = (input || '').trim();
-      if (!str) return '';
-      const matchFile = str.match(/\/d\/([a-zA-Z0-9_-]+)/);
-      if (matchFile && matchFile[1]) return matchFile[1];
-      const matchId = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (matchId && matchId[1]) return matchId[1];
-      return str;
-    }
+    let visibleCount = 15;
 
-    function renderDriveGallery() {
-      const grid = document.getElementById('gdrive-manual-grid');
+    function renderFolderGallery() {
+      const grid = document.getElementById('drive-folder-grid');
+      const btn = document.getElementById('drive-load-more-btn');
       if (!grid) return;
 
-      if (MANUAL_DRIVE_SOURCES.length === 0) {
-        grid.innerHTML = '<p class="text-xs text-neutral-400 col-span-full py-4 text-center">ยังไม่มีลิงก์รูปจาก Google Drive ลองวางลิงก์ด้านบนหรือใส่ใน MANUAL_DRIVE_SOURCES ได้เลย</p>';
-        return;
-      }
-
-      grid.innerHTML = MANUAL_DRIVE_SOURCES.map((raw, idx) => {
-        const id = extractDriveId(raw);
-        const imgUrl = `https://lh3.googleusercontent.com/d/${id}`;
+      const slice = FOLDER_ITEMS.slice(0, visibleCount);
+      grid.innerHTML = slice.map((item) => {
+        const primaryUrl = `https://lh3.googleusercontent.com/d/${item.id}`;
+        const fallbackUrl = `https://drive.google.com/uc?export=view&id=${item.id}`;
         return `
           <div class="group relative rounded-2xl overflow-hidden aspect-[4/5] bg-neutral-100 border border-neutral-200 shadow-sm">
-            <img src="${imgUrl}" loading="lazy" alt="Drive photo ${idx + 1}"
+            <img src="${primaryUrl}"
+              onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackUrl}';}"
+              loading="lazy" alt="${item.title}"
               class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2.5 flex items-center justify-between text-white text-xs">
-              <span>Drive #${idx + 1}</span>
-              <a href="${imgUrl}" target="_blank" rel="noopener" class="underline text-amber-200 hover:text-amber-100">เปิดดู</a>
+            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2.5 flex items-center justify-between text-white text-xs gap-2">
+              <span class="truncate">${item.title}</span>
+              <a href="${fallbackUrl}" target="_blank" rel="noopener" class="underline text-amber-200 hover:text-amber-100 shrink-0">เปิดดู</a>
             </div>
           </div>
         `;
       }).join('');
+
+      if (btn) {
+        btn.classList.toggle('hidden', visibleCount >= FOLDER_ITEMS.length);
+      }
     }
 
-    window.addManualDriveItem = function () {
-      const input = document.getElementById('gdrive-link-input');
-      if (!input) return;
-      const value = input.value.trim();
-      if (!value) return;
-      MANUAL_DRIVE_SOURCES.unshift(value);
-      input.value = '';
-      renderDriveGallery();
-      if (typeof showToast === 'function') showToast('เพิ่มลิงก์รูปจาก Google Drive แล้ว');
+    window.loadMoreDriveFolderPhotos = function () {
+      visibleCount += 15;
+      renderFolderGallery();
     };
 
-    window.addEventListener('DOMContentLoaded', renderDriveGallery);
-    renderDriveGallery();
+    window.addEventListener('DOMContentLoaded', renderFolderGallery);
+    renderFolderGallery();
   })();
 </script>
 </body>
